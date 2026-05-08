@@ -1,0 +1,38 @@
+libsqlite3-mod-lembed (0.0.1~alpha.8.2) jammy; urgency=medium
+
+  * Move packaging into a dedicated fork of asg017/sqlite-lembed at
+    https://github.com/avdmerwe/libsqlite3-mod-lembed. The debian/
+    directory and build.sh wrapper now live alongside the upstream
+    sources at the v0.0.1-alpha.8 tag instead of in a separate parent
+    directory with a nested upstream/ clone.
+  * debian/control: Homepage + Vcs-Browser/Vcs-Git point at the fork.
+  * debian/copyright: Source updated to the fork URL with a comment
+    referring back to the upstream project for attribution.
+  * debian/rules, debian/install, build.sh: drop the now-redundant
+    upstream/ path prefix.
+
+ -- abz <abz@stagezero.co.za>  Fri, 08 May 2026 13:06:58 +0000
+
+libsqlite3-mod-lembed (0.0.1~alpha.8.1) jammy; urgency=medium
+
+  * Rename source + binary package to libsqlite3-mod-lembed to follow the
+    Debian convention used by libsqlite3-mod-spatialite, -virtualpg and
+    -rasterlite2.
+  * Section: libs (was: database).
+  * Multi-Arch: same.
+  * Conflicts/Replaces/Provides: sqlite3-lembed for clean upgrade from the
+    previous packaging.
+  * Install lembed0.so directly under /usr/lib/${DEB_HOST_MULTIARCH}/ (was
+    /usr/lib/${DEB_HOST_MULTIARCH}/sqlite3/). Loading is now
+    `.load /usr/lib/x86_64-linux-gnu/lembed0`.
+
+ -- abz <abz@stagezero.co.za>  Mon, 04 May 2026 02:30:00 +0000
+
+sqlite3-lembed (0.0.1~alpha.8) jammy; urgency=medium
+
+  * Initial Debian packaging for sqlite-lembed v0.0.1-alpha.8.
+  * Builds the loadable extension (statically linked against llama.cpp at
+    the upstream-pinned submodule revision) and installs it as
+    /usr/lib/${DEB_HOST_MULTIARCH}/sqlite3/lembed0.so.
+
+ -- abz <abz@stagezero.co.za>  Mon, 04 May 2026 00:00:00 +0000

@@ -1,0 +1,49 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: sqlite-lembed
+Upstream-Contact: Alex Garcia <https://github.com/asg017>
+Source: https://github.com/avdmerwe/libsqlite3-mod-lembed
+Comment: This is a Debian-packaging fork of
+ https://github.com/asg017/sqlite-lembed pinned to upstream release
+ v0.0.1-alpha.8. The fork adds a debian/ directory and build wrapper
+ only; the C source under sqlite-lembed.c and bundled vendor/ tree are
+ unmodified upstream.
+
+Files: *
+Copyright: 2024 Alex Garcia
+License: MIT
+Comment: Upstream does not ship an explicit LICENSE file in the repository,
+ but other extensions in the asg017/sqlite-* series are MIT-licensed and
+ the project README and packaging metadata describe it as MIT. If a more
+ specific license file is later added upstream, this file should be
+ updated to match.
+
+Files: vendor/llama.cpp/*
+Copyright: 2023-2024 Georgi Gerganov and llama.cpp contributors
+License: MIT
+Comment: llama.cpp is statically linked into the loadable extension at
+ build time; see https://github.com/ggerganov/llama.cpp for full source
+ and license. The library is built from the submodule revision pinned by
+ the sqlite-lembed v0.0.1-alpha.8 release.
+
+Files: debian/*
+Copyright: 2026 abz <abz@stagezero.co.za>
+License: MIT
+
+License: MIT
+ Permission is hereby granted, free of charge, to any person obtaining a
+ copy of this software and associated documentation files (the "Software"),
+ to deal in the Software without restriction, including without limitation
+ the rights to use, copy, modify, merge, publish, distribute, sublicense,
+ and/or sell copies of the Software, and to permit persons to whom the
+ Software is furnished to do so, subject to the following conditions:
+ .
+ The above copyright notice and this permission notice shall be included
+ in all copies or substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+ OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+ THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+ DEALINGS IN THE SOFTWARE.

@@ -10,3 +10,10 @@ ggml-metal.metal
 News*.json
 sqlite-lembed.h
 dist/
+
+# debhelper build artefacts (debian/rules dh)
+debian/.debhelper/
+debian/debhelper-build-stamp
+debian/files
+debian/*.substvars
+debian/libsqlite3-mod-lembed/

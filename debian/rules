@@ -1,0 +1,24 @@
+#!/usr/bin/make -f
+# debian/rules for libsqlite3-mod-lembed
+# build.sh initialises the vendor/llama.cpp submodule and runs
+# scripts/vendor.sh to drop the SQLite amalgamation into vendor/sqlite/.
+# Then we just call `make loadable`.
+
+export DH_VERBOSE = 1
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@
+
+override_dh_auto_clean:
+	rm -rf dist
+
+override_dh_auto_configure:
+	# nothing to configure - upstream Makefile drives cmake itself
+
+override_dh_auto_build:
+	$(MAKE) loadable release=1
+
+override_dh_auto_test:
+	# Skip the upstream test suite; it requires Python deps and a
+	# downloaded GGUF model. Smoke-tests for end users live in the README.

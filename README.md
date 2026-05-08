@@ -1,112 +1,102 @@
-# `sqlite-lembed`
+# libsqlite3-mod-lembed
 
-A SQLite extension for generating text embeddings with [llama.cpp](https://github.com/ggerganov/llama.cpp). A sister project to [`sqlite-vec`](https://github.com/asg017/sqlite-vec) and [`sqlite-rembed`](https://github.com/asg017/sqlite-rembed). A work-in-progress!
+Debian packaging fork of
+[asg017/sqlite-lembed](https://github.com/asg017/sqlite-lembed) — a SQLite
+loadable extension that runs llama.cpp/GGUF embedding models directly
+from SQL.
 
-## Usage
+This fork pins the upstream code at the `v0.0.1-alpha.8` release tag and
+adds a `debian/` directory plus a `build.sh` wrapper to produce a
+`.deb`. The C source under `sqlite-lembed.c` and the bundled `vendor/`
+tree are unchanged from upstream — see [`README.upstream.md`](README.upstream.md)
+for the original project documentation.
 
-`sqlite-lembed` uses embeddings models that are in the [GGUF format](https://huggingface.co/docs/hub/en/gguf) to generate embeddings. These are a bit hard to find or convert, so here's a sample model you can use:
+Naming follows the Debian convention used by `libsqlite3-mod-spatialite`,
+`libsqlite3-mod-virtualpg` and `libsqlite3-mod-rasterlite2`.
+
+The package installs the extension at:
+
+```
+/usr/lib/<DEB_HOST_MULTIARCH>/lembed0.so
+```
+
+On Pop!_OS / Ubuntu 22.04 amd64 this is `/usr/lib/x86_64-linux-gnu/lembed0.so`.
+
+## Pinned upstream version
+
+`v0.0.1-alpha.8` (MIT). The `debian` branch of this fork is based on
+that tag. Note: upstream is in alpha; expect API churn.
+
+## Build from source
 
 ```bash
-curl -L -o all-MiniLM-L6-v2.e4ce9877.q8_0.gguf https://huggingface.co/asg017/sqlite-lembed-model-examples/resolve/main/all-MiniLM-L6-v2/all-MiniLM-L6-v2.e4ce9877.q8_0.gguf
+git clone --recurse-submodules https://github.com/avdmerwe/libsqlite3-mod-lembed.git
+cd libsqlite3-mod-lembed
+./build.sh
 ```
 
-This is the [`sentence-transformers/all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) model that I converted to the `.gguf` format, and quantized at `Q8_0` (made smaller at the expense of some quality).
+The build script:
 
-To load it into `sqlite-lembed`, register it with the `temp.lembed_models` table.
+1. Initialises the bundled `vendor/llama.cpp` git submodule (~90 MB
+   checkout plus the `kompute` sub-submodule), if you didn't pass
+   `--recurse-submodules` to `git clone`.
+2. Runs `scripts/vendor.sh` to download the SQLite amalgamation into
+   `vendor/sqlite/` (~3 MB from sqlite.org).
+3. Runs `dpkg-buildpackage -us -uc -b`.
+
+The first build takes a few minutes (compiling llama.cpp's ggml + llama
+static libraries via cmake). The resulting `.deb` lands one level up:
+
+```
+../libsqlite3-mod-lembed_0.0.1~alpha.8.2_amd64.deb
+```
+
+llama.cpp is statically linked into `lembed0.so`; nothing besides
+`libsqlite3-0`, `libstdc++6` and `libgomp1` (already present on Pop!_OS
+22.04 / Ubuntu jammy) is needed at runtime.
+
+## Install
+
+Pre-built `.deb` files for `amd64` are attached to each
+[GitHub release](https://github.com/avdmerwe/libsqlite3-mod-lembed/releases):
+
+```bash
+sudo dpkg -i libsqlite3-mod-lembed_0.0.1~alpha.8.2_amd64.deb
+```
+
+If you previously installed the older `sqlite3-lembed` package, this one
+will cleanly upgrade it (`Conflicts/Replaces/Provides: sqlite3-lembed`).
+
+## Smoke test
+
+```bash
+sqlite3 :memory: <<'EOF'
+.load /usr/lib/x86_64-linux-gnu/lembed0
+SELECT lembed_version();
+EOF
+```
+
+Expected output: a version string such as `v0.0.1-alpha.8`.
+
+A more interesting probe (requires you to have a GGUF embedding model
+on disk, e.g. `all-MiniLM-L6-v2.e4ce9877.q8_0.gguf`):
 
 ```sql
-.load ./lembed0
-
+.load /usr/lib/x86_64-linux-gnu/lembed0
 INSERT INTO temp.lembed_models(name, model)
-  select 'all-MiniLM-L6-v2', lembed_model_from_file('all-MiniLM-L6-v2.e4ce9877.q8_0.gguf');
-
-select lembed(
-  'all-MiniLM-L6-v2',
-  'The United States Postal Service is an independent agency...'
-);
+  SELECT 'minilm', lembed_model_from_file('/path/to/all-MiniLM-L6-v2.gguf');
+SELECT vec_length(lembed('minilm', 'Hello, world')) AS dim;
 ```
 
-The `temp.lembed_models` virtual table lets you "register" models with pure `INSERT INTO` statements. The `name` field is a unique identifier for a given model, and `model` is provided as a path to the `.gguf` model, on disk, with the `lembed_model_from_file()` function.
+## Uninstall
 
-### Using with `sqlite-vec`
-
-`sqlite-lembed` works well with [`sqlite-vec`](https://github.com/asg017/sqlite-vec), a SQLite extension for vector search. Embeddings generated with `lembed()` use the same BLOB format for vectors that `sqlite-vec` uses.
-
-Here's a sample "semantic search" application, made from a sample dataset of news article headlines.
-
-```sql
-create table articles(
-  headline text
-);
-
--- Random NPR headlines from 2024-06-04
-insert into articles VALUES
-  ('Shohei Ohtani''s ex-interpreter pleads guilty to charges related to gambling and theft'),
-  ('The jury has been selected in Hunter Biden''s gun trial'),
-  ('Larry Allen, a Super Bowl champion and famed Dallas Cowboy, has died at age 52'),
-  ('After saying Charlotte, a lone stingray, was pregnant, aquarium now says she''s sick'),
-  ('An Epoch Times executive is facing money laundering charge');
-
-
--- Build a vector table with embeddings of article headlines
-create virtual table vec_articles using vec0(
-  headline_embeddings float[384]
-);
-
-insert into vec_articles(rowid, headline_embeddings)
-  select rowid, lembed('all-MiniLM-L6-v2', headline)
-  from articles;
-
+```bash
+sudo dpkg -r libsqlite3-mod-lembed
 ```
 
-Now we have a regular `articles` table that stores text headlines, and a `vec_articles` virtual table that stores embeddings of the article headlines, using the `all-MiniLM-L6-v2` model.
+## License
 
-To perform a "semantic search" on the embeddings, we can query the `vec_articles` table with an embedding of our query, and join the results back to our `articles` table to retrieve the original headlines.
-
-```sql
-param set :query 'firearm courtroom'
-
-with matches as (
-  select
-    rowid,
-    distance
-  from vec_articles
-  where headline_embeddings match lembed('all-MiniLM-L6-v2', :query)
-  order by distance
-  limit 3
-)
-select
-  headline,
-  distance
-from matches
-left join articles on articles.rowid = matches.rowid;
-
-/*
-+--------------------------------------------------------------+------------------+
-|                           headline                           |     distance     |
-+--------------------------------------------------------------+------------------+
-| Shohei Ohtani's ex-interpreter pleads guilty to charges rela | 1.14812409877777 |
-| ted to gambling and theft                                    |                  |
-+--------------------------------------------------------------+------------------+
-| The jury has been selected in Hunter Biden's gun trial       | 1.18380105495453 |
-+--------------------------------------------------------------+------------------+
-| An Epoch Times executive is facing money laundering charge   | 1.27715671062469 |
-+--------------------------------------------------------------+------------------+
-*/
-```
-
-Notice how "firearm courtroom" doesn't appear in any of these headlines, but it can still figure out that "Hunter Biden's gun trial" is related, and the other two justice-related articles appear on top.
-
-## Embedding Models in `.gguf` format
-
-Most embeddings models out there are provided as PyTorch/ONNX models, but `sqlite-lembed` uses models in the [GGUF file format](https://github.com/ggerganov/ggml/blob/master/docs/gguf.md). However, since ggml/GGUF is relatively new, they can be hard to find. You can always [convert models yourself](https://github.com/ggerganov/llama.cpp/blob/master/convert-hf-to-gguf.py), or here's a few pre-converted embedding models already in GGUF format:
-
-| Model Name              | Link                                                       |
-| ----------------------- | ---------------------------------------------------------- |
-| `nomic-embed-text-v1.5` | https://huggingface.co/nomic-ai/nomic-embed-text-v1.5-GGUF |
-| `mxbai-embed-large-v1`  | https://huggingface.co/mixedbread-ai/mxbai-embed-large-v1  |
-
-## Drawbacks
-
-1. **No batch support yet.** `llama.cpp` has support for batch processing multiple inputs, but I haven't figured that out yet. Add a :+1: to [Issue #2](https://github.com/asg017/sqlite-lembed/issues/2) if you want to see this fixed.
-2. **Pre-compiled version of `sqlite-lembed` don't use the GPU.** This was done to make compiling/distrubution easier, but that means it will likely take a long time to generate embeddings. If you need it to go faster, try compiling `sqlite-lembed` yourself (docs coming soon).
+Upstream `sqlite-lembed` and `vendor/llama.cpp` are MIT-licensed. The
+Debian packaging in `debian/` is also MIT — see
+[`debian/copyright`](debian/copyright) for the full licence text and
+attribution.

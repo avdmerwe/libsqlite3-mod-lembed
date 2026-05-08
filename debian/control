@@ -1,0 +1,39 @@
+Source: libsqlite3-mod-lembed
+Section: libs
+Priority: optional
+Maintainer: abz <abz@stagezero.co.za>
+Build-Depends: debhelper-compat (= 13),
+               libsqlite3-dev,
+               build-essential,
+               cmake (>= 3.14),
+               gettext-base
+Standards-Version: 4.6.2
+Homepage: https://github.com/avdmerwe/libsqlite3-mod-lembed
+Vcs-Browser: https://github.com/avdmerwe/libsqlite3-mod-lembed
+Vcs-Git: https://github.com/avdmerwe/libsqlite3-mod-lembed.git
+Rules-Requires-Root: no
+
+Package: libsqlite3-mod-lembed
+Architecture: any
+Multi-Arch: same
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         libsqlite3-0 (>= 3.37)
+Conflicts: sqlite3-lembed
+Replaces: sqlite3-lembed
+Provides: sqlite3-lembed
+Description: SQLite 3 module for local llama.cpp embeddings
+ sqlite-lembed is a SQLite loadable extension that runs llama.cpp/GGUF
+ embedding models directly from SQL. It exposes lembed_models (a virtual
+ table of registered models) and lembed() / lembed_tokenize() functions
+ so you can compute embeddings of text columns inside a query.
+ .
+ This package statically links llama.cpp into a single self-contained
+ extension and installs it at
+ /usr/lib/${DEB_HOST_MULTIARCH}/lembed0.so so it can be loaded from the
+ SQLite shell or any client with extension loading enabled:
+   .load /usr/lib/x86_64-linux-gnu/lembed0
+ .
+ You still need to provide your own GGUF embedding model file at runtime
+ (e.g. all-MiniLM-L6-v2). Upstream:
+ https://github.com/asg017/sqlite-lembed (MIT).

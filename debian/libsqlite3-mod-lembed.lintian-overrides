@@ -1,0 +1,11 @@
+# lembed0.so is a SQLite *loadable extension*, not a regular shared library.
+# It is opened with dlopen() by the SQLite engine, never linked against by
+# other binaries, so it does not (and should not) carry an SONAME or be
+# triggered by ldconfig. This is the standard pattern for libsqlite3-mod-*
+# packages.
+#
+# lembed statically links llama.cpp / ggml, which leaves SONAME-shaped
+# strings inside the binary that lintian then surfaces as warnings.
+libsqlite3-mod-lembed: lacks-ldconfig-trigger *
+libsqlite3-mod-lembed: package-name-doesnt-match-sonames *
+libsqlite3-mod-lembed: shared-library-lacks-version *
